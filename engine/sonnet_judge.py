@@ -48,6 +48,6 @@ def sonnet_judge(client: anthropic.Anthropic) -> NameJudge:
             text = next(block.text for block in response.content if block.type == "text")
             return NameAnswer(json.loads(text)["answer"])
         except (anthropic.AnthropicError, StopIteration, ValueError, KeyError) as problem:
-            raise NameCheckUnavailable(type(problem).__name__) from problem
+            raise NameCheckUnavailable(f"{type(problem).__name__}: {problem}") from problem
 
     return judge

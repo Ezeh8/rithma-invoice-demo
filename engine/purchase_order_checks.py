@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from .models import BillLine, BillResult, PurchaseOrderLine, ReasonCode
 from .name_comparer import NameAnswer, NameComparer
-from .supplier_names import names_match
+from .supplier_names import names_look_related, names_match
 from .text_keys import item_key, reference_key
 
 
@@ -63,7 +63,9 @@ def _find_likely_po(
     same_item = book.with_item(line.item)
     same_supplier = [po for po in same_item if names_match(po.supplier, line.supplier)]
     if not same_supplier:
-        answers = [(po, names.compare(line.supplier, po.supplier)) for po in same_item]
+        # Many suppliers sell the same item, so only ask about similar names.
+        related = [po for po in same_item if names_look_related(po.supplier, line.supplier)]
+        answers = [(po, names.compare(line.supplier, po.supplier)) for po in related]
         same_supplier = [po for po, answer in answers if answer is NameAnswer.SAME]
         unclear = [po for po, answer in answers if answer is NameAnswer.UNSURE]
         if same_supplier:

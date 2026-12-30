@@ -10,8 +10,7 @@ NUMBER_PATTERN = re.compile(
 )
 SIGN_AND_POUND_PATTERN = re.compile(r"(?P<prefix>-?£? ?-?)(?P<digits>.*)")
 
-YES_WORDS = {"yes", "y", "true"}
-NO_WORDS = {"", "no", "n", "false", "none"}
+NO_WORDS = {"", "no", "n", "false", "none", "n/a"}
 
 
 class UnreadableValue(ValueError):
@@ -33,13 +32,10 @@ def read_price(cell: str) -> Decimal:
     return _read_non_zero_number(cell, "Price", currency_allowed=True)
 
 
-def read_yes_or_no(cell: str, column_label: str) -> bool:
-    word = cell.strip().lower()
-    if word in YES_WORDS:
-        return True
-    if word in NO_WORDS:
-        return False
-    raise UnreadableValue(f"{column_label} must be yes or no.")
+def read_marker(cell: str) -> bool:
+    """For yes/no columns. Anything other than a clear no counts as marked, so
+    "CIS 20%" reaches a person instead of being ignored."""
+    return cell.strip().lower() not in NO_WORDS
 
 
 def read_digits(cell: str) -> str:

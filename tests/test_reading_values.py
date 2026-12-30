@@ -44,8 +44,6 @@ NOT_NUMBERS = ["ten", "10 each", "10 5", "1,5", "1,00,0", "1e5", "NaN", "Infinit
         ("invoice_number", "", "Invoice number is blank."),
         ("supplier", "", "Supplier is blank."),
         ("item", "", "Item is blank."),
-        ("retention_or_cis", "maybe", "Retention or CIS must be yes or no."),
-        ("credit_note", "maybe", "Credit note must be yes or no."),
     ],
 )
 def test_bad_row_is_refused_by_name_and_the_rest_still_run(column, cell, message):

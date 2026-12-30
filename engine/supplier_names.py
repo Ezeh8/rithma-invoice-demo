@@ -9,9 +9,17 @@ IGNORED_WORDS = {
     "limited", "llc", "llp", "ltd", "plc",
 }  # fmt: skip
 
+RELATED_OPENING_LENGTH = 4
+
 
 def names_match(name_a: str, name_b: str) -> bool:
     return supplier_key(name_a) == supplier_key(name_b)
+
+
+def names_look_related(name_a: str, name_b: str) -> bool:
+    """A cheap test for whether a pair is worth asking about at all."""
+    opening_a = supplier_key(name_a)[:RELATED_OPENING_LENGTH]
+    return opening_a == supplier_key(name_b)[:RELATED_OPENING_LENGTH]
 
 
 def supplier_key(name: str) -> str:

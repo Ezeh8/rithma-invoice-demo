@@ -7,10 +7,10 @@ from .models import BankDetails, BillLine, PurchaseOrderLine, RefusedRow, Suppli
 from .reading_values import (
     UnreadableValue,
     read_digits,
+    read_marker,
     read_price,
     read_quantity,
     read_required_text,
-    read_yes_or_no,
 )
 
 Row = Mapping[str, str]
@@ -57,8 +57,8 @@ def _read_bill_line(row: Row, row_number: int) -> BillLine:
         quantity=read_quantity(_cell(row, "quantity")),
         unit_price=read_price(_cell(row, "unit_price")),
         bank_details=_read_bank_details(row),
-        marked_as_credit_note=read_yes_or_no(_cell(row, "credit_note"), "Credit note"),
-        has_retention_or_cis=read_yes_or_no(_cell(row, "retention_or_cis"), "Retention or CIS"),
+        marked_as_credit_note=read_marker(_cell(row, "credit_note")),
+        has_retention_or_cis=read_marker(_cell(row, "retention_or_cis")),
     )
 
 

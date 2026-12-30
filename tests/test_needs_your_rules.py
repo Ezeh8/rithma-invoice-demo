@@ -65,12 +65,12 @@ def test_credit_note_reusing_its_invoice_number_is_not_a_duplicate(credit_first)
     assert sorted(found, key=len) == [set(), {ReasonCode.CREDIT_NOTE}]
 
 
-@pytest.mark.parametrize("cell", ["yes", "Yes", "Y"])
+@pytest.mark.parametrize("cell", ["yes", "Yes", "Y", "CIS 20%"])
 def test_retention_or_cis(cell):
     result = check_one(bill_row(retention_or_cis=cell))
     assert_needs_your_rules(result, {ReasonCode.RETENTION_OR_CIS})
 
 
-@pytest.mark.parametrize("cell", ["", "no", "N"])
+@pytest.mark.parametrize("cell", ["", "no", "N", "n/a"])
 def test_no_retention_or_cis(cell):
     assert check_one(bill_row(retention_or_cis=cell)).status is Status.CLEAN

@@ -79,6 +79,12 @@ def test_no_likely_po_when_nothing_fits():
     assert result.likely_purchase_order is None
 
 
+def test_missing_po_does_not_ask_about_unrelated_suppliers_of_the_same_item():
+    result = check_one(bill_row(po_number="", supplier="Kestrel Steel"))
+    assert codes(result) == {ReasonCode.PO_MISSING}
+    assert result.likely_purchase_order is None
+
+
 def test_no_likely_po_when_two_fit_equally():
     run = run_checks([bill_row(po_number="")], [po_row(), po_row(po_number="PO-2")])
     assert run.bills[0].likely_purchase_order is None

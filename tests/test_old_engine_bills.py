@@ -7,9 +7,10 @@ from pathlib import Path
 import pytest
 
 from engine.models import ReasonCode, Status
+from engine.name_comparer import NameAnswer, no_judge
 from engine.run_checks import run_checks
 
-from .builders import codes
+from .builders import codes, judge_that_says
 
 OLD_BILLS = json.loads((Path(__file__).parent / "fixtures/old_engine_bills.json").read_text())
 
@@ -34,8 +35,7 @@ EXPECTED_BY_BILL = {
 }
 
 
-@pytest.fixture(scope="module")
-def results():
+def run_old_bills(judge=no_judge):
     bills = [
         {
             "invoice_number": old["bill_id"],
@@ -57,9 +57,14 @@ def results():
         }
         for old in OLD_BILLS["purchase_orders"]
     ]
-    run = run_checks(bills, purchase_orders)
+    run = run_checks(bills, purchase_orders, judge=judge)
     assert not run.refused_rows
     return {result.bill.invoice_number: result for result in run.bills}
+
+
+@pytest.fixture(scope="module")
+def results():
+    return run_old_bills()
 
 
 @pytest.mark.parametrize("old", OLD_BILLS["bills"], ids=lambda old: old["bill_id"])
@@ -72,3 +77,14 @@ def test_old_bill_under_the_new_rules(old, results):
 @pytest.mark.parametrize("bill_id", ["BILL-3088", "BILL-3091", "BILL-3092"])
 def test_tidied_names_still_find_the_likely_po(bill_id, results):
     assert results[bill_id].likely_purchase_order is not None
+
+
+def test_when_the_ai_says_same_a_missing_po_is_still_flagged():
+    results = run_old_bills(judge_that_says(NameAnswer.SAME))
+    fuzzy = [
+        old["bill_id"] for old in OLD_BILLS["bills"] if old["case_type"] == "fuzzy_vendor_match"
+    ]
+    assert len(fuzzy) == 6
+    for bill_id in fuzzy:
+        assert codes(results[bill_id]) == {ReasonCode.PO_MISSING}
+        assert results[bill_id].likely_purchase_order is not None
