@@ -10,11 +10,12 @@ from engine.models import (
     BillLine,
     BillResult,
     PurchaseOrderLine,
+    Reason,
     RunResult,
     Status,
 )
 from engine.supplier_names import names_match
-from engine.text_keys import item_key
+from engine.text_keys import item_key, reference_key
 from engine.wording import plain_number, pounds
 
 NOTHING = "None"
@@ -91,7 +92,7 @@ def _present_bill(result: BillResult) -> PresentedBill:
     )
 
 
-def _reason_text(result: BillResult, reason) -> str:
+def _reason_text(result: BillResult, reason: Reason) -> str:
     """The section heading already says "needs your rules", so do not repeat it there."""
     if result.status is not Status.NEEDS_YOUR_RULES:
         return reason.message
@@ -101,48 +102,52 @@ def _reason_text(result: BillResult, reason) -> str:
 
 def _compare(result: BillResult, line: BillLine) -> Comparison:
     po_line = _po_line_for(result, line)
+    fields = _fields_beside_po(line, po_line) if po_line else _fields_without_po(line)
     is_likely = po_line is not None and po_line is result.likely_purchase_order
-    fields = [
-        ComparedField("PO number", line.po_number or NOTHING, NOTHING, True),
-        ComparedField("Supplier", line.supplier, NOTHING, False),
-        ComparedField("Item", line.item, NOTHING, False),
-        ComparedField("Quantity", plain_number(line.quantity), NOTHING, False),
-        ComparedField("Price before VAT", pounds(line.unit_price), NOTHING, False),
-    ]
-    if po_line:
-        fields = [
-            ComparedField("PO number", line.po_number or NOTHING, po_line.po_number, is_likely),
-            ComparedField(
-                "Supplier",
-                line.supplier,
-                po_line.supplier,
-                not names_match(line.supplier, po_line.supplier),
-            ),
-            ComparedField(
-                "Item", line.item, po_line.item, item_key(line.item) != item_key(po_line.item)
-            ),
-            ComparedField(
-                "Quantity",
-                plain_number(line.quantity),
-                plain_number(po_line.quantity),
-                line.quantity != po_line.quantity,
-            ),
-            ComparedField(
-                "Price before VAT",
-                pounds(line.unit_price),
-                pounds(po_line.unit_price),
-                line.unit_price != po_line.unit_price,
-            ),
-        ]
     return Comparison(
         "Likely PO" if is_likely else "On the PO", [*fields, _bank_field(result, line)]
     )
 
 
 def _po_line_for(result: BillResult, line: BillLine) -> PurchaseOrderLine | None:
-    same_item = [po for po in result.purchase_orders if item_key(po.item) == item_key(line.item)]
-    candidates = [*same_item, *result.purchase_orders, result.likely_purchase_order]
-    return candidates[0]
+    for po_line in result.purchase_orders:
+        if item_key(po_line.item) == item_key(line.item):
+            return po_line
+    if result.purchase_orders:
+        return result.purchase_orders[0]
+    return result.likely_purchase_order
+
+
+def _fields_beside_po(line: BillLine, po_line: PurchaseOrderLine) -> list[ComparedField]:
+    differences = {
+        "PO number": reference_key(line.po_number) != reference_key(po_line.po_number),
+        "Supplier": not names_match(line.supplier, po_line.supplier),
+        "Item": item_key(line.item) != item_key(po_line.item),
+        "Quantity": line.quantity != po_line.quantity,
+        "Price before VAT": line.unit_price != po_line.unit_price,
+    }
+    on_po = _shown_values(po_line)
+    return [
+        ComparedField(label, on_bill, on_po[label], differences[label])
+        for label, on_bill in _shown_values(line).items()
+    ]
+
+
+def _fields_without_po(line: BillLine) -> list[ComparedField]:
+    return [
+        ComparedField(label, on_bill, NOTHING, differs=label == "PO number")
+        for label, on_bill in _shown_values(line).items()
+    ]
+
+
+def _shown_values(line: BillLine | PurchaseOrderLine) -> dict[str, str]:
+    return {
+        "PO number": line.po_number or NOTHING,
+        "Supplier": line.supplier,
+        "Item": line.item,
+        "Quantity": plain_number(line.quantity),
+        "Price before VAT": pounds(line.unit_price),
+    }
 
 
 def _bank_field(result: BillResult, line: BillLine) -> ComparedField:

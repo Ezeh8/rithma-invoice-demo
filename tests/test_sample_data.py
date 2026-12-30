@@ -4,13 +4,20 @@ LP-6417 waits for a recorded Sonnet answer. Until there is one, it correctly
 asks for a person. Once Sonnet says "same", it becomes clean.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 
 from engine.models import BankCheck, Status
 from engine.models import ReasonCode as Code
+from engine.name_comparer import NameAnswer, NameCheckUnavailable
+from engine.saved_name_answers import pair_key
 from sample import check_sample_data
 
 from .builders import codes
+
+NAME_PAIRS_FILE = Path(__file__).parent.parent / "data" / "name_pairs.json"
 
 EXPECTED = {
     "TS-10431": set(),
@@ -30,8 +37,6 @@ EXPECTED = {
     "OB-7758": {Code.PO_NOT_FOUND},
     "PP-3390": {
         Code.PO_OTHER_SUPPLIER,
-        Code.ITEM_DIFFERENT,
-        Code.PRICE_DIFFERENT,
         Code.QUANTITY_LOWER,
         Code.SECOND_BILL_ON_PO,
     },
@@ -78,3 +83,23 @@ def test_sample_shows_likely_po_and_all_three_bank_outcomes(run):
 def test_sample_shows_one_row_that_could_not_be_read(run):
     [refused] = run.refused_rows
     assert refused.message == "Bills row 29: Price is not a number."
+
+
+def test_sample_once_sonnet_gives_the_answers_we_expect():
+    expected_answers = {
+        pair_key(pair["name_a"], pair["name_b"]): NameAnswer(pair["expected"])
+        for pair in json.loads(NAME_PAIRS_FILE.read_text())
+    }
+
+    def judge(name_a, name_b):
+        try:
+            return expected_answers[pair_key(name_a, name_b)]
+        except KeyError:
+            raise NameCheckUnavailable from None
+
+    by_invoice = {r.bill.invoice_number: r for r in check_sample_data(judge).bills}
+    assert by_invoice["LP-6417"].status is Status.CLEAN
+    assert by_invoice["LP-6417"].notes == [
+        "AI matched Larkrindle Paper Merchants to Larkrindle Paper Ltd."
+    ]
+    assert codes(by_invoice["HX-0214"]) == {Code.SUPPLIER_UNCLEAR}

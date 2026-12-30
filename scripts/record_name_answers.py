@@ -26,12 +26,15 @@ def main() -> None:
     judge = sonnet_judge(anthropic.Anthropic(api_key=api_key))
     pairs = json.loads((DATA_DIR / "name_pairs.json").read_text())
     saved = []
+    all_as_expected = True
     for pair in pairs:
         try:
             answer = judge(pair["name_a"], pair["name_b"]).value
         except NameCheckUnavailable as problem:
             sys.exit(f"Stopped, nothing saved. Sonnet gave no answer: {problem}")
-        verdict = "ok" if answer == pair["expected"] else f"EXPECTED {pair['expected']}"
+        as_expected = answer == pair["expected"]
+        all_as_expected = all_as_expected and as_expected
+        verdict = "ok" if as_expected else f"EXPECTED {pair['expected']}"
         print(f"{pair['name_a']} / {pair['name_b']}: {answer} ({verdict})")
         saved.append(
             {
@@ -42,6 +45,8 @@ def main() -> None:
                 "asked_on": date.today().isoformat(),
             }
         )
+    if not all_as_expected:
+        sys.exit("Nothing saved. Decide which side is right before the sample uses these.")
     (DATA_DIR / "saved_name_answers.json").write_text(json.dumps(saved, indent=2) + "\n")
 
 

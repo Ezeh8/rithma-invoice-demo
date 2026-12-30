@@ -5,6 +5,6 @@
   {"name_a": "Redwood Components", "name_b": "Redwood Logistics", "expected": "different"},
   {"name_a": "Sterling Hardware", "name_b": "Sterling Software", "expected": "different"},
   {"name_a": "Northgate Distributors", "name_b": "Southgate Distributors", "expected": "different"},
-  {"name_a": "Larkrigg Paper Merchants", "name_b": "Larkrigg Paper Ltd", "expected": "same"},
+  {"name_a": "Larkrindle Paper Merchants", "name_b": "Larkrindle Paper Ltd", "expected": "same"},
   {"name_a": "Hexelby Logistics Ltd", "name_b": "Hexelby Pallets Ltd", "expected": "unsure"}
 ]

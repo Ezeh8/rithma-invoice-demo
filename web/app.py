@@ -28,8 +28,11 @@ SECURITY_HEADERS = {
     "X-Robots-Tag": "noindex",
 }
 
-# The start page shows this bill from the sample: its bank details have changed.
-EXAMPLE_INVOICE = "BP-4410"
+# The sample never changes, so check it once. A broken sample stops the start-up
+# instead of failing in front of a visitor.
+SAMPLE_RUN = present_run(check_sample_data())
+# The start page shows this bill, because its bank details have changed.
+EXAMPLE_BILL = find_bill(SAMPLE_RUN, "BP-4410")
 
 templates = Jinja2Templates(directory=WEB_DIR / "templates")
 templates.env.filters["pounds"] = pounds
@@ -48,16 +51,13 @@ async def add_security_headers(request: Request, call_next) -> Response:
 
 @app.get("/", response_class=HTMLResponse)
 def start_page(request: Request):
-    example = find_bill(present_run(check_sample_data()), EXAMPLE_INVOICE)
-    return templates.TemplateResponse(request, "start.html", {"example": example})
+    return templates.TemplateResponse(request, "start.html", {"example": EXAMPLE_BILL})
 
 
 @app.post("/sample", response_class=HTMLResponse)
 def sample_results(request: Request):
     """A POST, because email scanners open links but do not press buttons."""
-    return templates.TemplateResponse(
-        request, "results.html", {"run": present_run(check_sample_data())}
-    )
+    return templates.TemplateResponse(request, "results.html", {"run": SAMPLE_RUN})
 
 
 @app.get("/sample", response_class=HTMLResponse)

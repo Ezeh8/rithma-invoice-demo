@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 from engine.models import RunResult
+from engine.name_comparer import NameJudge
 from engine.run_checks import run_checks
 from engine.saved_name_answers import saved_answers_judge
 
@@ -11,12 +12,12 @@ SAMPLE_DIR = Path(__file__).parent
 SAVED_ANSWERS_FILE = SAMPLE_DIR.parent / "data" / "saved_name_answers.json"
 
 
-def check_sample_data() -> RunResult:
+def check_sample_data(judge: NameJudge | None = None) -> RunResult:
     return run_checks(
         _read_rows("bills.csv"),
         _read_rows("purchase_orders.csv"),
         _read_rows("suppliers.csv"),
-        judge=saved_answers_judge(SAVED_ANSWERS_FILE),
+        judge=judge or saved_answers_judge(SAVED_ANSWERS_FILE),
     )
 
 
