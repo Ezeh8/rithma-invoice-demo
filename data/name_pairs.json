@@ -1,0 +1,11 @@
+[
+  {"name_a": "Aurelius Technologies Ltd", "name_b": "Aurelius Tech", "expected": "same"},
+  {"name_a": "Northgate Distribution LLC", "name_b": "Northgate Distributors", "expected": "same"},
+  {"name_a": "Pioneer Fab Co", "name_b": "Pioneer Fabrication", "expected": "same"},
+  {"name_a": "Sterling Hardware Inc", "name_b": "Sterling Hardware", "expected": "same"},
+  {"name_a": "Blue Peak Logistics Ltd", "name_b": "Bluepeak Logistics", "expected": "same"},
+  {"name_a": "Redwood Component Group", "name_b": "Redwood Components", "expected": "same"},
+  {"name_a": "Redwood Components", "name_b": "Redwood Logistics", "expected": "different"},
+  {"name_a": "Sterling Hardware", "name_b": "Sterling Software", "expected": "different"},
+  {"name_a": "Northgate Distributors", "name_b": "Southgate Distributors", "expected": "different"}
+]

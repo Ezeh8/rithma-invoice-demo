@@ -1,0 +1,17 @@
+[project]
+name = "rithma-invoice-demo"
+version = "0.1.0"
+description = "Invoice Exception Handler, by Rithma Labs"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["anthropic"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
