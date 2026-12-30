@@ -3,7 +3,8 @@
 Checks supplier bills against purchase orders and a supplier list, and explains
 in plain English which bills need a person.
 
-This is a demo. The engine is finished. The web page comes next.
+This is a demo. The engine and the sample-data page are built. Private links and
+your-own-bills uploads come next.
 
 ## How it works
 
@@ -46,7 +47,15 @@ The engine adds up every bill on a PO and compares the total with the order.
 ```bash
 uv sync
 uv run pytest
+uv run uvicorn web.app:app --reload   # then open http://localhost:8000
 ```
+
+Set `TALK_TO_US_URL` to choose where the "Talk to us" button goes.
+
+## Fonts
+
+Aujournuit, Libre Franklin and Absans are stored in `web/static/fonts` with
+their SIL Open Font Licences, so the page never calls another site.
 
 To record the AI answers (paid API calls), copy `.env.example` to `.env`, add a
 key, then run:

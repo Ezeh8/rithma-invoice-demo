@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "bill.html" import reviewed_bill, clean_bill %}
+{% block title %}Sample results, Invoice Exception Handler{% endblock %}
+{% block content %}
+<section class="summary">
+  <h1>{{ run.value_to_review | pounds }} of bills to review</h1>
+  <p>This is the total value of the bills that need a person, before VAT. It is not money lost.
+    Every company and bank account here is made up, and the sample has more problems than a
+    normal month would.</p>
+  <dl class="counts">
+    <div><dt>Bills checked</dt><dd>{{ run.checked_count }}</dd></div>
+    <div><dt><a href="#flagged">Flagged</a></dt><dd>{{ run.flagged | length }}</dd></div>
+    <div><dt><a href="#needs-your-rules">Needs your rules</a></dt><dd>{{ run.needs_your_rules | length }}</dd></div>
+    <div><dt><a href="#clean">Clean</a></dt><dd>{{ run.clean | length }}</dd></div>
+  </dl>
+</section>
+
+<section class="results" id="flagged">
+  <h2>Flagged</h2>
+  <p class="section-text">Something is different or unclear, so a person should look before you pay.</p>
+  <div class="bills">{% for bill in run.flagged %}{{ reviewed_bill(bill) }}{% endfor %}</div>
+</section>
+
+<section class="results" id="needs-your-rules">
+  <h2>Needs your rules</h2>
+  <p class="section-text">These could be fine. The answer depends on how your business works, so the
+    tool does not guess.</p>
+  <div class="bills">{% for bill in run.needs_your_rules %}{{ reviewed_bill(bill) }}{% endfor %}</div>
+</section>
+
+<section class="results" id="clean">
+  <h2>Clean</h2>
+  <p class="section-text">These match their purchase orders.</p>
+  <ul class="clean-bills">{% for bill in run.clean %}{{ clean_bill(bill) }}{% endfor %}</ul>
+</section>
+
+{% if run.refused_messages %}
+<section class="results" id="not-read">
+  <h2>Rows we could not read</h2>
+  <p class="section-text">These rows are not counted above. The rest of the file was still checked.</p>
+  <ul>{% for message in run.refused_messages %}<li>{{ message }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="closing" id="talk-to-us">
+  <h2>Want us to run this for you every month?</h2>
+  <a class="button" href="{{ talk_to_us_url }}">Talk to us</a>
+</section>
+{% endblock %}

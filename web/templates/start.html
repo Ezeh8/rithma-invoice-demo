@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "bill.html" import reviewed_bill %}
+{% block content %}
+<section class="hero">
+  <div>
+  <h1>Find the bills that need a second look.</h1>
+  <p class="hero-text">This tool checks supplier bills against your purchase orders and your
+    supplier list. It then tells you, in plain English, which ones to look at and why.</p>
+  <form method="post" action="/sample">
+    <button class="button" type="submit">Try sample data</button>
+  </form>
+  <p class="hero-note">You do not need to log in. The sample has 25 made-up bills.</p>
+  </div>
+  <aside class="example" aria-label="Example from the sample">{{ reviewed_bill(example) }}</aside>
+</section>
+
+<section class="explainer">
+  <div>
+    <h2>What it flags</h2>
+    <ul>
+      <li>Bills that were sent twice</li>
+      <li>Prices and quantities that differ from the purchase order</li>
+      <li>Purchase orders that are missing, or belong to another supplier</li>
+      <li>Bank details that differ from your supplier list</li>
+      <li>Part bills that add up to more than the order</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What it leaves to you</h2>
+    <p>Some bills depend on how your business works, such as part deliveries, credit notes,
+      retention and CIS. The tool does not guess. It marks them “needs your rules”.</p>
+    <p>All prices are compared before VAT.</p>
+  </div>
+</section>
+{% endblock %}

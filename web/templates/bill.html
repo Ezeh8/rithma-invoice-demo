@@ -1,0 +1,37 @@
+{% macro reviewed_bill(bill) %}
+<article class="bill">
+  <header class="bill-heading">
+    <h3>{{ bill.supplier }}</h3>
+    <p>Invoice {{ bill.invoice_number }}, {{ bill.value | pounds }}</p>
+  </header>
+  <ul class="reasons">
+    {% for reason in bill.reasons %}<li>{{ reason }}</li>{% endfor %}
+  </ul>
+  {% for note in bill.notes %}<p class="note">{{ note }}</p>{% endfor %}
+  {% for comparison in bill.comparisons %}
+  <table class="comparison">
+    <caption class="visually-hidden">Invoice {{ bill.invoice_number }} beside its purchase order</caption>
+    <thead>
+      <tr><td></td><th scope="col">On the bill</th><th scope="col">{{ comparison.po_heading }}</th></tr>
+    </thead>
+    <tbody>
+      {% for field in comparison.fields %}
+      <tr{% if field.differs %} class="differs"{% endif %}>
+        <th scope="row">{{ field.label }}{% if field.differs %}<span class="visually-hidden"> (different)</span>{% endif %}</th>
+        <td>{{ field.on_bill }}</td>
+        <td>{{ field.on_po }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endfor %}
+</article>
+{% endmacro %}
+
+{% macro clean_bill(bill) %}
+<li class="clean-bill">
+  <h3>{{ bill.supplier }}</h3>
+  <p>Invoice {{ bill.invoice_number }}, {{ bill.value | pounds }}</p>
+  <p class="note">{{ bill.bank_check }}.{% for note in bill.notes %} {{ note }}{% endfor %}</p>
+</li>
+{% endmacro %}
