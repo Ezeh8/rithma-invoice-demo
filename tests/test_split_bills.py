@@ -36,7 +36,9 @@ def statuses(run):
 def test_amounts_that_complete_a_fixed_price_order_are_clean_in_any_order(amounts):
     run = by_amount(*amounts)
     assert statuses(run) == [CLEAN] * 3
-    assert run.bills[1].notes == ["Part 2 of 3 in this file. The bills add up to PO-1, £5,000.00."]
+    assert run.bills[1].notes == [
+        "Part 2 of 3 in this file. The bills cover all of PO-1 (£5,000.00)."
+    ]
 
 
 @pytest.mark.parametrize("quantities", [("6", "4"), ("4", "6"), ("2.5", "7.5")])
@@ -49,8 +51,8 @@ def test_first_part_by_amount_shows_what_is_left():
     assert result.status is RULES
     assert codes(result) == {ReasonCode.PART_BILLED}
     assert result.reasons[0].message == (
-        "This needs your rules: PO-1 is part billed. "
-        "£3,000.00 of £5,000.00 is billed so far, so £2,000.00 is left."
+        "This needs your rules: PO-1 looks part billed. The bills so far cover "
+        "£3,000.00 of £5,000.00, which leaves £2,000.00. It could also be a lower price."
     )
 
 
@@ -58,9 +60,8 @@ def test_first_part_by_quantity_shows_what_is_left():
     [result] = by_quantity("6").bills
     assert codes(result) == {ReasonCode.PART_BILLED}
     assert result.reasons[0].message == (
-        "This needs your rules: PO-1 is part billed. "
-        "£120.00 of £200.00 is billed so far, so £80.00 is left. "
-        "This bill is for 6 of the 10 ordered."
+        "This needs your rules: PO-1 looks part billed. "
+        "The bills so far cover 6 of 10, which leaves 4."
     )
 
 
@@ -69,7 +70,7 @@ def test_parts_that_go_over_the_order_are_all_flagged():
     assert codes_per_bill(run) == [{ReasonCode.PO_OVER_BILLED}] * 2
     assert statuses(run) == [FLAGGED, FLAGGED]
     assert run.bills[0].reasons[0].message == (
-        "The bills on PO-1 come to £5,500.00. That is £500.00 more than the order."
+        "The bills on PO-1 come to £5,500.00. That is £500.00 more than the £5,000.00 ordered."
     )
 
 
@@ -82,7 +83,7 @@ def test_equal_halves_need_a_person_because_they_look_like_a_duplicate():
     assert codes_per_bill(run) == [{ReasonCode.PART_BILLED}, {ReasonCode.POSSIBLE_DUPLICATE}]
     assert statuses(run) == [RULES, FLAGGED]
     assert "only if invoice INV-2 is not a duplicate" in run.bills[0].reasons[0].message
-    assert "add up to PO-1" in run.bills[1].notes[0]
+    assert "cover all of PO-1" in run.bills[1].notes[0]
 
 
 def test_pennies_lost_when_splitting_an_amount_are_not_an_overcharge():
@@ -190,4 +191,21 @@ def test_second_bill_on_a_po_with_several_lines_needs_your_rules():
 @pytest.mark.parametrize("po_number, shown", [("1001", "PO 1001"), ("PO-1001", "PO-1001")])
 def test_po_is_named_naturally(po_number, shown):
     run = run_parts([{"quantity": "6", "po_number": po_number}], po_row(po_number=po_number))
-    assert f"your rules: {shown} is part billed" in run.bills[0].reasons[0].message
+    assert f"your rules: {shown} looks part billed" in run.bills[0].reasons[0].message
+
+
+def test_totals_are_true_when_the_billed_price_is_wrong():
+    """Pound totals would be misleading here, so quantity orders show quantities."""
+    [one_at_120] = run_parts([{"quantity": "1", "unit_price": "120"}], po_row()).bills
+    assert "cover 1 of 10, which leaves 9." in one_at_120.reasons[-1].message
+    parts = [{"quantity": "6", "unit_price": "22"}, {"quantity": "6"}]
+    over = run_parts(parts, po_row()).bills[1]
+    assert over.reasons[0].message == (
+        "The bills on PO-1 come to 12. That is 2 more than the 10 ordered."
+    )
+
+
+def test_lower_price_on_a_single_unit_is_not_passed_as_clean():
+    [result] = by_amount("4800").bills
+    assert result.status is RULES
+    assert result.reasons[0].message.endswith("It could also be a lower price.")

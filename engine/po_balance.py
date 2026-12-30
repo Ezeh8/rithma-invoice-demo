@@ -3,11 +3,14 @@
 Suppliers often split one order into several bills. Looking at each bill alone
 cannot tell a fair part bill from an overcharge, so this looks at the total.
 
-Two kinds of order are measured differently, as large finance systems do:
-  - A quantity order (10 boards at £20) is measured by quantity, valued at the
-    PO price. A wrong price is a separate reason and does not distort the total.
-  - A fixed-price order (quantity 1, such as one £5,000 job) is measured by the
-    amount billed, because its parts have no quantity of their own.
+Two kinds of order are measured differently:
+  - A quantity order (10 boards at £20) is measured and reported by quantity.
+    A wrong price is a separate reason and does not distort the total.
+  - A fixed-price order (such as one £5,000 job) is measured by the amount
+    billed, because its parts have no quantity of their own.
+
+The files do not say which kind an order is, so a quantity of 1 is taken to
+mean fixed price.
 """
 
 from collections import defaultdict
@@ -134,26 +137,23 @@ def _report_complete(counted: list[BilledLine], po_line: PurchaseOrderLine) -> N
             else ""
         )
         billed.result.add_note(
-            f"Part {part_number} of {len(counted)} in this file. The bills add up to "
-            f"{po_label(po_line.po_number)}, {pounds(po_line.value)}.{earlier}"
+            f"Part {part_number} of {len(counted)} in this file. The bills cover all of "
+            f"{po_label(po_line.po_number)} ({_measure(po_line.value, po_line)}).{earlier}"
         )
 
 
 def _report_part_billed(
     counted: list[BilledLine], po_line: PurchaseOrderLine, total: Decimal, left: Decimal
 ) -> None:
+    could_be_a_low_price = is_fixed_price(po_line) and total == counted[0].line.unit_price
+    caution = " It could also be a lower price." if could_be_a_low_price else ""
     for billed in counted:
-        quantity = ""
-        if not is_fixed_price(po_line):
-            quantity = (
-                f" This bill is for {plain_number(billed.line.quantity)} "
-                f"of the {plain_number(po_line.quantity)} ordered."
-            )
         billed.result.add_reason(
             ReasonCode.PART_BILLED,
-            f"This needs your rules: {po_label(po_line.po_number)} is part billed. "
-            f"{pounds(total)} of {pounds(po_line.value)} is billed so far, "
-            f"so {pounds(left)} is left.{quantity}",
+            f"This needs your rules: {po_label(po_line.po_number)} looks part billed. "
+            f"The bills so far cover {_measure(total, po_line)} of "
+            f"{_measure(po_line.value, po_line)}, which leaves {_measure(left, po_line)}."
+            f"{caution}",
         )
 
 
@@ -167,9 +167,17 @@ def _report_over_billed(
     for billed in counted[1:] if first_settles_the_order else counted:
         billed.result.add_reason(
             ReasonCode.PO_OVER_BILLED,
-            f"The bills on {po_label(po_line.po_number)} come to {pounds(total)}. "
-            f"That is {pounds(over)} more than the order.",
+            f"The bills on {po_label(po_line.po_number)} come to {_measure(total, po_line)}. "
+            f"That is {_measure(over, po_line)} more than the {_measure(po_line.value, po_line)} "
+            "ordered.",
         )
+
+
+def _measure(value: Decimal, po_line: PurchaseOrderLine) -> str:
+    """Shows part of an order in pounds or in quantity, whichever it is measured by."""
+    if is_fixed_price(po_line):
+        return pounds(value)
+    return plain_number(round(value / po_line.unit_price, 2))
 
 
 def _rounding_allowance(counted: list[BilledLine], po_line: PurchaseOrderLine) -> Decimal:
