@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Mapping
 from .models import BankDetails, BillLine, PurchaseOrderLine, RefusedRow, SupplierRecord
 from .reading_values import (
     UnreadableValue,
+    read_already_billed,
     read_digits,
     read_marker,
     read_price,
@@ -74,6 +75,7 @@ def _read_purchase_order_line(row: Row, row_number: int) -> PurchaseOrderLine:
         item=read_required_text(_cell(row, "item"), "Item"),
         quantity=quantity,
         unit_price=unit_price,
+        already_billed=read_already_billed(_cell(row, "already_billed")),
     )
 
 

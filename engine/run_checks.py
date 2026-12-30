@@ -12,7 +12,9 @@ from .bank_details import check_bank_details
 from .bill_checks import check_bill_alone
 from .models import Bill, BillLine, BillResult, RunResult
 from .name_comparer import NameComparer, NameJudge, no_judge
-from .purchase_order_checks import PurchaseOrderBook, check_against_purchase_orders
+from .po_balance import check_po_balances
+from .purchase_order_book import PurchaseOrderBook
+from .purchase_order_checks import check_against_purchase_orders
 from .reading_rows import Row, read_bills, read_purchase_orders, read_suppliers
 from .repeat_checks import check_for_repeats
 from .supplier_names import supplier_key
@@ -38,6 +40,7 @@ def run_checks(
         check_against_purchase_orders(result, book, names)
         check_bank_details(result, suppliers)
     check_for_repeats(results)
+    check_po_balances(results, book)
 
     return RunResult(results, [*refused_bills, *refused_pos, *refused_suppliers])
 

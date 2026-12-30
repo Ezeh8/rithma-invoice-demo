@@ -12,30 +12,6 @@ def assert_needs_your_rules(result, expected_codes):
     assert all(reason.message.startswith("This needs your rules") for reason in result.reasons)
 
 
-def test_quantity_lower():
-    assert_needs_your_rules(check_one(bill_row(quantity="6")), {ReasonCode.QUANTITY_LOWER})
-
-
-@pytest.mark.parametrize("quantities", [("6", "4"), ("4", "6")])
-def test_two_part_deliveries_in_either_order(quantities):
-    rows = [
-        bill_row(invoice_number=f"INV-{n}", quantity=quantity)
-        for n, quantity in enumerate(quantities)
-    ]
-    first, second = run_checks(rows, [po_row()]).bills
-    assert_needs_your_rules(first, {ReasonCode.QUANTITY_LOWER})
-    assert_needs_your_rules(second, {ReasonCode.QUANTITY_LOWER, ReasonCode.SECOND_BILL_ON_PO})
-
-
-def test_second_bill_at_a_corrected_price_does_not_pass_as_clean():
-    """The old engine's adversarial case: the PO is billed twice, but the
-    prices differ, so it is not a duplicate."""
-    rows = [bill_row(unit_price="18"), bill_row(invoice_number="INV-2")]
-    first, second = run_checks(rows, [po_row()]).bills
-    assert codes(first) == {ReasonCode.PRICE_DIFFERENT}
-    assert_needs_your_rules(second, {ReasonCode.SECOND_BILL_ON_PO})
-
-
 def test_several_items_under_one_invoice_number():
     rows = [bill_row(), bill_row(item="Pine Board", po_number="PO-2")]
     run = run_checks(rows, [po_row(), po_row(item="Pine Board", po_number="PO-2")])

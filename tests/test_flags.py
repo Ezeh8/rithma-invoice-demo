@@ -42,7 +42,10 @@ def test_same_invoice_number_from_two_suppliers_is_not_a_duplicate():
 
 def test_possible_duplicate():
     run = run_checks([bill_row(), bill_row(invoice_number="INV-2")], [po_row()])
-    assert codes_per_bill(run) == [set(), {ReasonCode.POSSIBLE_DUPLICATE}]
+    assert codes_per_bill(run) == [
+        set(),
+        {ReasonCode.POSSIBLE_DUPLICATE, ReasonCode.PO_OVER_BILLED},
+    ]
     assert run.bills[1].status is Status.FLAGGED
 
 

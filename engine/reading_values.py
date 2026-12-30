@@ -32,6 +32,17 @@ def read_price(cell: str) -> Decimal:
     return _read_non_zero_number(cell, "Price", currency_allowed=True)
 
 
+def read_already_billed(cell: str) -> Decimal:
+    """Optional, so blank and zero both mean nothing has been billed yet."""
+    label = "Already billed"
+    if not cell.strip():
+        return Decimal(0)
+    amount = _read_number(cell, label, currency_allowed=True)
+    if amount < 0:
+        raise UnreadableValue(f"{label} cannot be negative.")
+    return amount
+
+
 def read_marker(cell: str) -> bool:
     """For yes/no columns. Anything other than a clear no counts as marked, so
     "CIS 20%" reaches a person instead of being ignored."""
@@ -44,6 +55,13 @@ def read_digits(cell: str) -> str:
 
 
 def _read_non_zero_number(cell: str, column_label: str, currency_allowed: bool) -> Decimal:
+    number = _read_number(cell, column_label, currency_allowed)
+    if number == 0:
+        raise UnreadableValue(f"{column_label} is zero.")
+    return number
+
+
+def _read_number(cell: str, column_label: str, currency_allowed: bool) -> Decimal:
     text = read_required_text(cell, column_label).replace("\u2212", "-")
     # Accounting software often prints credits as (50.00).
     in_brackets = text.startswith("(") and text.endswith(")")
@@ -56,6 +74,4 @@ def _read_non_zero_number(cell: str, column_label: str, currency_allowed: bool) 
     if minus_signs > 1 or has_unwanted_pound or not NUMBER_PATTERN.fullmatch(digits):
         raise UnreadableValue(f"{column_label} is not a number.")
     number = Decimal(digits.replace(",", ""))
-    if number == 0:
-        raise UnreadableValue(f"{column_label} is zero.")
     return -number if minus_signs else number

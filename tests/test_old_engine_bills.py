@@ -20,13 +20,16 @@ RULES = Status.NEEDS_YOUR_RULES
 EXPECTED_BY_CASE_TYPE = {
     "clean": (Status.CLEAN, set()),
     "price_variance": (FLAGGED, {ReasonCode.PRICE_DIFFERENT}),
-    "duplicate": (FLAGGED, {ReasonCode.POSSIBLE_DUPLICATE}),
-    "duplicate_after_escalation": (RULES, {ReasonCode.SECOND_BILL_ON_PO}),
+    "duplicate": (
+        FLAGGED,
+        {ReasonCode.POSSIBLE_DUPLICATE, ReasonCode.PO_OVER_BILLED},
+    ),
+    "duplicate_after_escalation": (FLAGGED, {ReasonCode.PO_OVER_BILLED}),
     "fuzzy_vendor_match": (FLAGGED, {ReasonCode.PO_MISSING}),
     "validation_failure": (FLAGGED, {ReasonCode.PO_MISSING}),
 }
 HIGHER = (FLAGGED, {ReasonCode.QUANTITY_HIGHER})
-LOWER = (RULES, {ReasonCode.QUANTITY_LOWER})
+LOWER = (RULES, {ReasonCode.PART_BILLED})
 NAME_ONLY_AI_CAN_SETTLE = (FLAGGED, {ReasonCode.PO_MISSING, ReasonCode.SUPPLIER_UNCLEAR})
 EXPECTED_BY_BILL = {
     **dict.fromkeys(["BILL-3080", "BILL-3081", "BILL-3082", "BILL-3086"], HIGHER),

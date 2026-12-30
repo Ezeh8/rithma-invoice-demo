@@ -1,29 +1,15 @@
 """Finds the purchase order for each bill line and compares the two."""
 
-from collections import defaultdict
-from collections.abc import Iterable
-from decimal import Decimal
-
 from .models import BillLine, BillResult, PurchaseOrderLine, ReasonCode
 from .name_comparer import NameAnswer, NameComparer
+from .purchase_order_book import (
+    PurchaseOrderBook,
+    is_for_this_order,
+    is_part_of_fixed_price,
+)
 from .supplier_names import names_look_related, names_match
-from .text_keys import item_key, reference_key
-
-
-class PurchaseOrderBook:
-    """All purchase order lines in the run, ready to look up."""
-
-    def __init__(self, lines: Iterable[PurchaseOrderLine]):
-        self._lines = list(lines)
-        self._by_number: dict[str, list[PurchaseOrderLine]] = defaultdict(list)
-        for line in self._lines:
-            self._by_number[reference_key(line.po_number)].append(line)
-
-    def find(self, po_number: str) -> list[PurchaseOrderLine]:
-        return self._by_number.get(reference_key(po_number), [])
-
-    def with_item(self, item: str) -> list[PurchaseOrderLine]:
-        return [line for line in self._lines if item_key(line.item) == item_key(item)]
+from .text_keys import item_key
+from .wording import plain_number, po_label, pounds
 
 
 def check_against_purchase_orders(
@@ -51,7 +37,7 @@ def _report_no_po(
         hint = f" The likely PO is {likely.po_number}. Please confirm it."
     if line.po_number:
         result.add_reason(
-            ReasonCode.PO_NOT_FOUND, f"PO {line.po_number} is not on your PO list.{hint}"
+            ReasonCode.PO_NOT_FOUND, f"{po_label(line.po_number)} is not on your PO list.{hint}"
         )
     else:
         result.add_reason(ReasonCode.PO_MISSING, f"The bill has no PO number.{hint}")
@@ -95,7 +81,7 @@ def _check_supplier(
     else:
         result.add_reason(
             ReasonCode.PO_OTHER_SUPPLIER,
-            f"PO {po_line.po_number} belongs to {po_line.supplier}, not {line.supplier}.",
+            f"{po_label(po_line.po_number)} belongs to {po_line.supplier}, not {line.supplier}.",
         )
 
 
@@ -107,13 +93,13 @@ def _check_item_quantity_and_price(
         ordered = " and ".join(po_line.item for po_line in po_lines)
         result.add_reason(
             ReasonCode.ITEM_DIFFERENT,
-            f"The bill is for {line.item}, but PO {po_number} is for {ordered}.",
+            f"The bill is for {line.item}, but {po_label(po_number)} is for {ordered}.",
         )
     if len(po_lines) > 1:
         # Which PO line this bill belongs to would be a guess.
         result.add_reason(
             ReasonCode.SEVERAL_LINES_ON_PO,
-            f"This needs your rules: PO {po_number} has {len(po_lines)} lines.",
+            f"This needs your rules: {po_label(po_number)} has {len(po_lines)} lines.",
         )
         return
     if not line.is_credit_note:
@@ -122,27 +108,26 @@ def _check_item_quantity_and_price(
 
 
 def _compare_quantity(result: BillResult, line: BillLine, po_line: PurchaseOrderLine) -> None:
-    billed, ordered = _plain(line.quantity), _plain(po_line.quantity)
+    """A lower quantity may be a part bill, so po_balance.py handles it."""
     if line.quantity > po_line.quantity:
         result.add_reason(
-            ReasonCode.QUANTITY_HIGHER, f"The bill is for {billed}, but the PO is for {ordered}."
-        )
-    elif line.quantity < po_line.quantity:
-        result.add_reason(
-            ReasonCode.QUANTITY_LOWER,
-            f"This needs your rules: the bill is for {billed} of the {ordered} ordered. "
-            "It may be a part delivery.",
+            ReasonCode.QUANTITY_HIGHER,
+            f"The bill is for {plain_number(line.quantity)}, "
+            f"but the PO is for {plain_number(po_line.quantity)}.",
         )
 
 
 def _compare_price(result: BillResult, line: BillLine, po_line: PurchaseOrderLine) -> None:
     if line.unit_price == po_line.unit_price:
         return
+    if is_part_of_fixed_price(line, po_line) and is_for_this_order(result, line, po_line):
+        # It may be a part bill, so po_balance.py handles it.
+        return
     direction = "higher" if line.unit_price > po_line.unit_price else "lower"
     result.add_reason(
         ReasonCode.PRICE_DIFFERENT,
-        f"The price is {direction} than the PO: {_pounds(line.unit_price)} each, "
-        f"not {_pounds(po_line.unit_price)}, before VAT.",
+        f"The price is {direction} than the PO: {pounds(line.unit_price)} each, "
+        f"not {pounds(po_line.unit_price)}, before VAT.",
     )
 
 
@@ -158,13 +143,3 @@ def _report_unclear_supplier(
 def _note_judged_same(result: BillResult, line: BillLine, po_line: PurchaseOrderLine) -> None:
     result.confirmed_supplier_names.add(po_line.supplier)
     result.add_note(f"AI matched {line.supplier} to {po_line.supplier}.")
-
-
-def _plain(number: Decimal) -> str:
-    text = f"{number:,f}"
-    return text.rstrip("0").rstrip(".") if "." in text else text
-
-
-def _pounds(amount: Decimal) -> str:
-    whole, _, pence = _plain(amount).partition(".")
-    return f"£{whole}.{pence.ljust(2, '0')}"

@@ -25,6 +25,22 @@ Plain code does every check. AI answers one question only, "are these two
 supplier names the same company?", and only when tidying the names does not
 settle it. No answer means a person is asked.
 
+## Orders billed in parts
+
+The engine adds up every bill on a PO and compares the total with the order.
+
+| Bills on a £5,000 PO | Result |
+|---|---|
+| £3,000 | Needs your rules. £2,000 is left. |
+| £3,000 and £2,000 | Clean. Marked as part 1 and part 2. |
+| £3,000 and £2,500 | Flagged. £500 more than the order. |
+| £2,500 and £2,500 | The second is a possible duplicate, so a person checks. |
+
+- A PO for a quantity of 1 is a fixed-price job, so its parts are added by amount.
+- Any other PO is added by quantity.
+- The optional `already_billed` column on the PO file holds the amount before
+  VAT from earlier bills, because nothing is remembered between runs.
+
 ## Running it
 
 ```bash

@@ -45,6 +45,12 @@ class PurchaseOrderLine:
     item: str
     quantity: Decimal
     unit_price: Decimal
+    # Pounds before VAT, from bills that are not in this run.
+    already_billed: Decimal = Decimal(0)
+
+    @property
+    def value(self) -> Decimal:
+        return self.quantity * self.unit_price
 
 
 @dataclass(frozen=True)
@@ -80,7 +86,9 @@ class ReasonCode(Enum):
     ITEM_DIFFERENT = "item_different"
     BANK_DETAILS_DIFFERENT = "bank_details_different"
     SUPPLIER_UNCLEAR = "supplier_unclear"
+    PO_OVER_BILLED = "po_over_billed"
 
+    PART_BILLED = "part_billed"
     QUANTITY_LOWER = "quantity_lower"
     SECOND_BILL_ON_PO = "second_bill_on_po"
     SEVERAL_ITEMS_ON_BILL = "several_items_on_bill"
@@ -91,6 +99,7 @@ class ReasonCode(Enum):
 
 NEEDS_YOUR_RULES_CODES = frozenset(
     {
+        ReasonCode.PART_BILLED,
         ReasonCode.QUANTITY_LOWER,
         ReasonCode.SECOND_BILL_ON_PO,
         ReasonCode.SEVERAL_ITEMS_ON_BILL,
@@ -152,6 +161,9 @@ class BillResult:
         reason = Reason(code, message)
         if reason not in self.reasons:
             self.reasons.append(reason)
+
+    def has_reason(self, code: ReasonCode) -> bool:
+        return any(reason.code is code for reason in self.reasons)
 
     def add_note(self, note: str) -> None:
         if note not in self.notes:
